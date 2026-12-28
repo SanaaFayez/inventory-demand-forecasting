@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Synthetic demand forecasting and inventory planning portfolio demo">
+<title>Inventory Intelligence | Demand Forecasting</title>
+<link rel="stylesheet" href="{{ url_for('static',filename='style.css') }}">
+</head>
+<body>
+<header>
+  <div class="wrap header-row">
+    <div><span class="eyebrow">OPERATIONS ANALYTICS</span><h1>Inventory Intelligence</h1><p>Demand forecast · stock planning · SQLite REST API</p></div>
+    <span class="badge">SYNTHETIC DEMO</span>
+  </div>
+</header>
+<main class="wrap">
+  <div class="notice"><strong>Demonstration only.</strong> All business records are fictional. Suggested replenishment is illustrative; no real purchasing or supplier integration.</div>
+  <section class="metrics">
+    <article><span>Products</span><strong>{{ report.products }}</strong><small>{{ report.observations }} weekly records</small></article>
+    <article><span>Next week demand</span><strong>{{ forecast_total }}</strong><small>units · {{ selected.forecast_week }}</small></article>
+    <article><span>Replenishment alerts</span><strong>{{ low }}</strong><small>{{ reorder_total }} suggested units</small></article>
+    <article><span>Holdout forecast error</span><strong>{{ "%.2f"|format(report.holdout.mae) }}</strong><small>MAE · baseline {{ "%.2f"|format(report.holdout_baseline.mae) }}</small></article>
+  </section>
+  <section class="panel">
+    <div class="section-heading"><div><h2>Stock position by SKU</h2><p>Projected position for {{ selected.forecast_week }} · one-week planning window</p></div><a class="button" href="/api/inventory">Inventory JSON ↗</a></div>
+    <div class="table-scroll">
+      <table><thead><tr><th>Product / SKU</th><th>Stock</th><th>Incoming</th><th>Forecast</th><th>Safety stock</th><th>Suggested order</th><th>Status</th></tr></thead>
+      <tbody>{% for r in rows %}
+      <tr {% if r.sku==selected.sku %}class="selected"{% endif %}><td><a href="/?sku={{ r.sku }}">{{ r.product }}</a><small>{{ r.sku }} · {{ r.category }}</small></td><td>{{ r.on_hand_units }}</td><td>{{ r.incoming_units }}</td><td>{{ r.demand_forecast_units }}</td><td>{{ r.safety_stock_units }}</td><td class="strong">{{ r.suggested_replenishment_units }}</td><td><span class="pill {{ 'alert' if r.status=='Replenish' else 'okay' }}">{{ r.status }}</span></td></tr>
+      {% endfor %}</tbody></table>
+    </div>
+  </section>
+  <section class="details">
+    <article class="panel">
+      <div class="section-heading"><div><h2>{{ selected.product }}</h2><p>{{ selected.sku }} · weekly demand</p></div><a class="button" href="/api/forecast/{{ selected.sku }}">Forecast JSON ↗</a></div>
+      <div class="chart" aria-label="Previous 12 weeks and next-week demand forecast">
+        {% for w in hist %}<div class="bar-row"><time>{{ w.week_start }}</time><div class="track"><div class="bar" style="width:{{ 100*w.units/max_units }}%"></div></div><span>{{ w.units }}</span></div>{% endfor %}
+        <div class="bar-row next"><time>{{ selected.forecast_week }}</time><div class="track"><div class="bar" style="width:{{ 100*selected.demand_forecast_units/max_units }}%"></div></div><span>{{ selected.demand_forecast_units }}</span></div>
+      </div>
+      <p class="legend"><span>■</span> Historical units &nbsp; <b>■</b> Next-week forecast</p>
+    </article>
+    <article class="panel">
+      <h2>Planning recommendation</h2><p>One-week forecast plus safety stock, net of inbound stock. Round up to pack size.</p>
+      <dl><dt>Forecast demand</dt><dd>{{ selected.demand_forecast_units }} units</dd><dt>Stock target</dt><dd>{{ selected.target_stock_units }} units</dd><dt>Current + incoming</dt><dd>{{ selected.on_hand_units+selected.incoming_units }} units</dd><dt>Pack size</dt><dd>{{ selected.pack_size }}</dd><dt>Planned promotion</dt><dd>{{ 'Yes' if selected.planned_promotion else 'No' }}</dd><dt>Suggested units</dt><dd>{{ selected.suggested_replenishment_units }}</dd><dt>Illustrative cost</dt><dd>${{ "%.2f"|format(selected.estimated_replenishment_cost) }}</dd></dl>
+      <h3>Evaluation · {{ report.selected_model }}</h3><p>Chronological holdout: {{ report.test_rows }} product-weeks. WAPE {{ "%.1f"|format(report.holdout.wape*100) }}%; baseline {{ "%.1f"|format(report.holdout_baseline.wape*100) }}%.</p>
+      <a href="/api/metrics">Evaluation report (JSON) ↗</a>
+    </article>
+  </section>
+  <footer>Portfolio demonstration only · Synthetic data · Read-only endpoint · No business or purchasing decisions</footer>
+</main>
+</body></html>
