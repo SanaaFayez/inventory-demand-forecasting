@@ -76,4 +76,4 @@ Plan for one week: round forecast demand up to units, add safety stock, subtract
 
 22 automated tests cover deterministic records, database constraints, temporal separation, past-only features, stock rules, saved-model reproduction, dashboard and REST responses. All data are generated, not independently representative of logistics businesses. Actual deployment would need data quality checks, forecast drift evaluation, variable lead times, service-level and cost optimization, security, authentication, and human oversight. The local demo is not a production inventory or financial decision system. Load only the locally generated joblib model; never load untrusted pickle/joblib files.
 
-Developed as an AI-assisted, reproducible portfolio demonstration; no proprietary code or customer information is used.
+
